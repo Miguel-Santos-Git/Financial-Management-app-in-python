@@ -1,4 +1,4 @@
-import sqlite3
+import customtkinter as ctk
 from sqlalchemy import create_engine, String, Float
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 
@@ -16,7 +16,6 @@ class Trasactions(Base):
 engine = create_engine("sqlite:///financial.db")
 Base.metadata.create_all(engine)
 
-
 def add_transaction(receiver, sender, value):
     with Session(engine) as session:
         new_transaction = Trasactions(receiver = receiver, sender = sender, value = value)
@@ -24,16 +23,37 @@ def add_transaction(receiver, sender, value):
         session.add(new_transaction)
         session.commit()
 
-def start():
-    while True:
-        choice = int(input("Enter a number: "))
+# main ctk
+ctk.set_appearance_mode("dark")
+ctk.set_default_color_theme("blue")
 
-        match choice:
-            case 1:
-                receiver = input("Enter receiver: ")
-                sender = input("Enter sender: ")
-                value = float(input("Enter value: "))
-                add_transaction(receiver, sender, value)
+class App(ctk.CTk):
+    def __init__(self):
+        super().__init__()
+        
+        self.title("Financial Maagement APP")
+        self.geometry("800x550")
 
-if __name__ == "__main__":
-    start()
+        self.tabs = ctk.CTkTabview(self)
+        self.tabs.pack(
+            fill="both",
+            expand=True,
+            padx=20,
+            pady=20
+        )
+
+        self.tabs.add("Home")
+        self.tabs.add("Options")
+        self.tabs.add("Overview")
+        self.tabs.add("Add Transaction")
+
+        self.home = self.tabs.tab("Home")
+        self.options = self.tabs.tab("Options")
+        self.overview = self.tabs.tab("Overview")
+        self.addtransaction = self.tabs.tab("Add Transaction")
+
+        # Home content:
+        
+
+app = App()
+app.mainloop()
