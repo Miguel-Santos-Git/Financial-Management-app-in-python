@@ -10,15 +10,19 @@ class Trasactions(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     value: Mapped[float] = mapped_column(Float)
+    note: Mapped[String] = mapped_column(String)
     receiver: Mapped[String] = mapped_column(String(50))
     sender: Mapped[String] = mapped_column(String(50))
 
 engine = create_engine("sqlite:///financial.db")
 Base.metadata.create_all(engine)
 
-def add_transaction(receiver, sender, value):
+def add_transaction(receiver, sender, value, note):
+    if not note:
+        note = " "
+
     with Session(engine) as session:
-        new_transaction = Trasactions(receiver = receiver, sender = sender, value = value)
+        new_transaction = Trasactions(receiver = receiver, sender = sender, value = value, note = note)
 
         session.add(new_transaction)
         session.commit()
@@ -49,9 +53,48 @@ class App(ctk.CTk):
         self.addtransaction = self.tabs.add("Add Transaction")
         self.options = self.tabs.add("Options")
 
+        #Others:
+        def error_mensage(error_text: str):
+            print(error_text)
+
+        def success_transaction(sender, receiver):
+            if not sender in self.sender_list:
+                self.sender_list.append(sender)
+                self.at_sender_comboBox.configure(values = self.sender_list)
+
+            if not receiver in self.receiver_list:
+                self.receiver_list.append(receiver)
+                self.at_receiver_comboBox.configure(values = self.receiver_list)
+
+            print("sucess in transaction")
+
         # Overview content:
 
         # Add transaction content:
+
+        def Done():
+            sender = self.at_sender_comboBox.get()
+            receiver = self.at_receiver_comboBox.get()
+            value = self.at_value_entry.get()
+            note = self.at_note_entry.get()
+
+            if sender == receiver:
+                error_mensage("The sender can't is equal to receiver.")
+                return
+
+            try:
+                value = float(value)
+            except ValueError:
+                error_mensage("The value needs is a number.")
+                return
+            
+            if not value > 0:
+                error_mensage("The value needs is positive and bigger than zero.")
+                return
+            
+            add_transaction(receiver = receiver, sender = sender, value = value, note = note)
+            success_transaction(sender, receiver)
+            
 
         self.at_serder_text = ctk.CTkLabel(self.addtransaction, text = "Sender", font = ("Arial", 46))
         self.at_serder_text.place(x = 10, y = 20)
@@ -68,11 +111,10 @@ class App(ctk.CTk):
         self.at_value_entry = ctk.CTkEntry(self.addtransaction, placeholder_text = "Value", font = ("Arial", 42))
         self.at_value_entry.place(x = 570, y = 330)
 
-        self.at_note_label = ctk.CTkEntry(self.addtransaction, placeholder_text = "Add a note(Optional): " , font = ("Arial", 22), width = 420, height=50)
-        #self.at_note_label.insert("1.0", "Add a note: (optional) ")
-        self.at_note_label.place(x = 10, y = 360)
+        self.at_note_entry = ctk.CTkEntry(self.addtransaction, placeholder_text = "Add a note(Optional): " , font = ("Arial", 22), width = 420, height=50)
+        self.at_note_entry.place(x = 10, y = 360)
 
-        self.at_done_button = ctk.CTkButton(self.addtransaction, text = "Done", font = ("Arial",46))
+        self.at_done_button = ctk.CTkButton(self.addtransaction, text = "Done", font = ("Arial",46), command = Done)
         self.at_done_button.place(x = 570, y = 400)
 
 app = App()
