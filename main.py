@@ -1,5 +1,6 @@
+import math
 import customtkinter as ctk
-from sqlalchemy import create_engine, String, Float
+from sqlalchemy import create_engine, String, Float, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 
 class Base(DeclarativeBase):
@@ -16,16 +17,17 @@ class Trasactions(Base):
 
 engine = create_engine("sqlite:///financial.db")
 Base.metadata.create_all(engine)
+session = Session(engine)
 
 def add_transaction(receiver, sender, value, note):
     if not note:
         note = " "
 
-    with Session(engine) as session:
+    with session as s:
         new_transaction = Trasactions(receiver = receiver, sender = sender, value = value, note = note)
 
-        session.add(new_transaction)
-        session.commit()
+        s.add(new_transaction)
+        s.commit()
 
 # main ctk
 ctk.set_appearance_mode("dark")
@@ -67,8 +69,33 @@ class App(ctk.CTk):
                 self.at_receiver_comboBox.configure(values = self.receiver_list)
 
             print("sucess in transaction")
+            changed_balance()
+
+        def changed_balance():
+            value = 0
+            positives = session.scalars(select(Trasactions).where(Trasactions.receiver == "Me")).all()
+            for p in positives:
+                value += p.value
+
+            negatives = session.scalars(select(Trasactions).where(Trasactions.sender == "Me")).all()
+            for n in negatives:
+                value -= n.value
+
+            value = math.trunc(value * 100) / 100
+            value = str(value)
+            value = value.replace(".", ",")
+
+            self.ov_balance_value_label.configure(text = value)
+
 
         # Overview content:
+
+        self.ov_balance_text = ctk.CTkLabel(self.overview, text = "Balance:", font = ("Arial", 52))
+        self.ov_balance_text.place(x = 10, y = 50)
+
+        self.ov_balance_value_label = ctk.CTkLabel(self.overview, text = "0", font = ("Arial", 52))
+        self.ov_balance_value_label.place(relx = .3, y = 50)
+        changed_balance()
 
         # Add transaction content:
 
@@ -77,6 +104,10 @@ class App(ctk.CTk):
             receiver = self.at_receiver_comboBox.get()
             value = self.at_value_entry.get()
             note = self.at_note_entry.get()
+
+            value = value.replace(" ", "")
+            value = value.replace(".", "")
+            value = value.replace(",", ".")
 
             if sender == receiver:
                 error_mensage("The sender can't is equal to receiver.")
