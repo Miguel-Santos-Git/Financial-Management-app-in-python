@@ -1,7 +1,10 @@
-import math
 import customtkinter as ctk
+
 from sqlalchemy import create_engine, String, Float, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
+
+import math
+import json
 
 class Base(DeclarativeBase):
     pass
@@ -29,6 +32,16 @@ def add_transaction(receiver, sender, value, note):
         s.add(new_transaction)
         s.commit()
 
+def get_list_by_json(json_name):
+    with open(json_name, "r", encoding = "utf-8") as file:
+        return json.load(file)
+
+def update_list_in_json(json_name, list):
+    with open(json_name, "w", encoding = "utf-8") as file:
+        json.dump(list, file, indent = 4, ensure_ascii = False)
+
+print(get_list_by_json("lists/sender.json"))
+
 # main ctk
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
@@ -48,8 +61,8 @@ class App(ctk.CTk):
             pady=20
         )
 
-        self.sender_list = ["Me", "Work", "Gig"]
-        self.receiver_list = ["Me", "Weekly Expenses"]
+        self.sender_list = get_list_by_json("lists/sender.json")
+        self.receiver_list = get_list_by_json("lists/receiver.json")
 
         self.overview = self.tabs.add("Overview")
         self.addtransaction = self.tabs.add("Add Transaction")
@@ -62,10 +75,14 @@ class App(ctk.CTk):
         def success_transaction(sender, receiver):
             if not sender in self.sender_list:
                 self.sender_list.append(sender)
+                update_list_in_json("lists/sender.json", self.sender_list)
+
                 self.at_sender_comboBox.configure(values = self.sender_list)
 
             if not receiver in self.receiver_list:
                 self.receiver_list.append(receiver)
+                update_list_in_json("lists/receiver.json", self.receiver_list)
+
                 self.at_receiver_comboBox.configure(values = self.receiver_list)
 
             print("sucess in transaction")
@@ -90,12 +107,15 @@ class App(ctk.CTk):
 
         # Overview content:
 
-        self.ov_balance_text = ctk.CTkLabel(self.overview, text = "Balance:", font = ("Arial", 52))
-        self.ov_balance_text.place(x = 10, y = 50)
+        self.ov_balance_text = ctk.CTkLabel(self.overview, text = "Balance:", font = ("Arial", 46))
+        self.ov_balance_text.place(x = 10, y = 20)
 
-        self.ov_balance_value_label = ctk.CTkLabel(self.overview, text = "0", font = ("Arial", 52))
-        self.ov_balance_value_label.place(relx = .3, y = 50)
+        self.ov_balance_value_label = ctk.CTkLabel(self.overview, text = "0", font = ("Arial", 46))
+        self.ov_balance_value_label.place(relx = .3, y = 20)
         changed_balance()
+
+        self.ov_view_frame = ctk.CTkScrollableFrame(self.overview, height = 350, width = 400)
+        self.ov_view_frame.place(x=10, y=100)
 
         # Add transaction content:
 
@@ -109,8 +129,16 @@ class App(ctk.CTk):
             value = value.replace(".", "")
             value = value.replace(",", ".")
 
+            if not sender or not receiver:
+                error_mensage("The sender and receiver can't be none")
+                return
+
             if sender == receiver:
-                error_mensage("The sender can't is equal to receiver.")
+                error_mensage("The sender can't be equal to receiver.")
+                return
+
+            if sender != "Me" and receiver != "Me":
+                error_mensage("You can't register others transactions.")
                 return
 
             try:
@@ -130,13 +158,13 @@ class App(ctk.CTk):
         self.at_serder_text = ctk.CTkLabel(self.addtransaction, text = "Sender", font = ("Arial", 46))
         self.at_serder_text.place(x = 10, y = 20)
 
-        self.at_sender_comboBox = ctk.CTkComboBox(self.addtransaction, values = self.sender_list, width = 200, height = 50, font = ("Arial", 46))
+        self.at_sender_comboBox = ctk.CTkComboBox(self.addtransaction, values = self.sender_list, width = 300, height = 50, font = ("Arial", 46))
         self.at_sender_comboBox.place(x = 230, y = 20)
 
         self.at_receiver_text = ctk.CTkLabel(self.addtransaction, text = "Receiver", font = ("Arial", 46))
         self.at_receiver_text.place(x = 10, y = 150)
         
-        self.at_receiver_comboBox = ctk.CTkComboBox(self.addtransaction, values = self.receiver_list, width = 200, height = 50, font = ("Arial", 46))
+        self.at_receiver_comboBox = ctk.CTkComboBox(self.addtransaction, values = self.receiver_list, width = 300, height = 50, font = ("Arial", 46))
         self.at_receiver_comboBox.place(x = 230, y = 150)
 
         self.at_value_entry = ctk.CTkEntry(self.addtransaction, placeholder_text = "Value", font = ("Arial", 42))
