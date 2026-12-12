@@ -88,15 +88,41 @@ class App(ctk.CTk):
             print("sucess in transaction")
             changed_balance()
 
-        def changed_balance():
-            value = 0
-            positives = session.scalars(select(Trasactions).where(Trasactions.receiver == "Me")).all()
-            for p in positives:
-                value += p.value
+        def new_transactions_frame(object):
+            base_frame = ctk.CTkFrame(self.ov_view_frame, height = 30, width = 700, fg_color="#3D67D9")
+            base_frame.pack_propagate(False)
+            base_frame.pack(pady = 5,padx = 5)
 
-            negatives = session.scalars(select(Trasactions).where(Trasactions.sender == "Me")).all()
-            for n in negatives:
-                value -= n.value
+            self.ov_list_transactions.append(base_frame)
+
+            receiver_label = ctk.CTkLabel(base_frame, text= f"Receiver: {object.receiver}", font = ("Arial", 22), height = 30, width = 50)
+            receiver_label.pack(side = "left", padx = 10)
+
+            sender_label = ctk.CTkLabel(base_frame, text= f"Sender: {object.sender}", font = ("Arial", 22), height = 30, width = 50)
+            sender_label.pack(side = "left", padx = 10)
+
+            v = f"{object.value:g}"
+            value_label = ctk.CTkLabel(base_frame, text= f"Value: {v.replace(".", ",")}", font = ("Arial", 22), height = 30, width = 30)
+            value_label.pack(side = "left", padx = 10)
+
+            if object.note != " ":
+                note_label = ctk.CTkLabel(base_frame, text= f"Note: {object.note}", font = ("Arial", 22), height = 30, width = 100)
+                note_label.pack(side = "left", padx = 10)
+
+        def changed_balance():
+            for f in self.ov_list_transactions:
+                f.destroy()
+
+            value = 0
+
+            totals = session.scalars(select(Trasactions)).all()
+            for t in totals:
+                if t.receiver == "Me":
+                    value += t.value
+                else:
+                    value -= t.value
+
+                new_transactions_frame(t)
 
             value = math.trunc(value * 100) / 100
             value = str(value)
@@ -112,10 +138,14 @@ class App(ctk.CTk):
 
         self.ov_balance_value_label = ctk.CTkLabel(self.overview, text = "0", font = ("Arial", 46))
         self.ov_balance_value_label.place(relx = .3, y = 20)
-        changed_balance()
+        
 
-        self.ov_view_frame = ctk.CTkScrollableFrame(self.overview, height = 350, width = 400)
+        self.ov_view_frame = ctk.CTkScrollableFrame(self.overview, height = 350, width = 700)
         self.ov_view_frame.place(x=10, y=100)
+        
+        self.ov_list_transactions = []
+
+        changed_balance()
 
         # Add transaction content:
 
@@ -126,7 +156,6 @@ class App(ctk.CTk):
             note = self.at_note_entry.get()
 
             value = value.replace(" ", "")
-            value = value.replace(".", "")
             value = value.replace(",", ".")
 
             if not sender or not receiver:
