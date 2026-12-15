@@ -32,7 +32,9 @@ def get_list_by_json(json_name):
         return json.load(file)
 
 def update_list_in_json(json_name, element):
-    list = get_list_by_json.append(element)
+    list = get_list_by_json(json_name)
+    list.append(element)
+
     with open(json_name, "w", encoding = "utf-8") as file:
         json.dump(list, file, indent = 4, ensure_ascii = False)
 
@@ -183,5 +185,8 @@ class App(ctk.CTk):
 
         self.at_done_button = ctk.CTkButton(self.addtransaction, text = "Done", font = ("Arial",46), command = Done)
         self.at_done_button.place(x = 570, y = 400)
+
+        # Options configs
+            
 
 App().mainloop()
